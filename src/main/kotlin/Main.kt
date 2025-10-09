@@ -5,7 +5,7 @@ import kotlin.system.exitProcess
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicInteger
 
-// -------------------- Конфигурация / Справочники --------------------
+// -------------------- Данные по умолчанию --------------------
 val DATE_FORMAT = DateTimeFormatter.ofPattern("dd.MM.yyyy").withLocale(Locale.getDefault())
 
 val PRIORITIES = listOf("Низкий", "Средний", "Высокий", "Срочный")
@@ -36,7 +36,7 @@ data class Task(
     val createdAt: String
 )
 
-// -------------------- Глобальные коллекции / счетчик --------------------
+// -------------------- Глобальные переменные --------------------
 val tasks = mutableListOf<Task>()
 val idCounter = AtomicInteger(1)
 
@@ -81,6 +81,7 @@ fun createTask() {
     println("\n--- Добавление задачи ---")
     val id = idCounter.getAndIncrement()
     val title = promptNonEmpty("Название задачи (обязательно): ") ?: return
+
     print("Описание (опционально): ")
     val desc = readLine()?.trim() ?: ""
     val priority = promptChoice("Выберите приоритет", PRIORITIES) ?: return
@@ -238,6 +239,7 @@ fun showStatistics() {
     val active = total - done
     val percent = if (total == 0) 0 else (done * 100) / total
     println("Всего задач: $total")
+
     println("Выполнено: $done")
     println("Активные: $active")
     println("Процент выполнения: $percent%")
@@ -255,7 +257,7 @@ fun showStatistics() {
     println("\nПросроченных задач: $overdue")
 }
 
-// -------------------- Ввод / утилиты --------------------
+// -------------------- Реализация ввода --------------------
 fun promptNonEmpty(prompt: String): String? {
     print(prompt)
     val s = readLine()?.trim()
@@ -280,7 +282,13 @@ fun promptInt(prompt: String): Int? {
 fun promptChoice(prompt: String, options: List<String>): String? {
     while (true) {
         println("$prompt:")
-        options.forEachIndexed { i, v -> println("${i + 1}) $v ${PRIORITY_EMOJI.getOrDefault(v, "")}") }
+
+        for (i in options.indices) {
+            val option = options[i]
+            val emoji = PRIORITY_EMOJI[option] ?: ""
+            println("${i + 1}) $option $emoji")
+        }
+
         print("Выберите номер: ")
         val sel = readLine()?.trim()
         val idx = sel?.toIntOrNull()
@@ -291,10 +299,15 @@ fun promptChoice(prompt: String, options: List<String>): String? {
 
 fun promptChoiceAllowSkip(prompt: String, options: List<String>): String? {
     println("$prompt (или Enter чтобы пропустить):")
-    options.forEachIndexed { i, v -> println("${i + 1}) $v ${PRIORITY_EMOJI.getOrDefault(v, "")}") }
+    for (i in options.indices) {
+        val option = options[i]
+        val emoji = PRIORITY_EMOJI[option] ?: ""
+        println("${i + 1}) $option $emoji")
+    }
     print("Выберите номер или Enter: ")
     val sel = readLine()?.trim()
     if (sel.isNullOrEmpty()) return null
+
     val idx = sel.toIntOrNull()
     if (idx != null && idx in 1..options.size) return options[idx - 1]
     println("Неверный выбор — пропускаю.")
@@ -304,7 +317,11 @@ fun promptChoiceAllowSkip(prompt: String, options: List<String>): String? {
 fun promptCategory(): String {
     while (true) {
         println("Категории:")
-        CATEGORIES.forEachIndexed { i, v -> println("${i + 1}) $v") }
+        var num = 1
+        for (cat in CATEGORIES) {
+            println("$num) $cat")
+            num++
+        }
         println("${CATEGORIES.size + 1}) Создать новую категорию")
         print("Выберите номер категории: ")
         val sel = readLine()?.trim()?.toIntOrNull()
@@ -410,6 +427,5 @@ fun mainMenu() {
 
 // Точка входа
 fun main() {
-    println("Запуск TaskMaster (консольное приложение). Формат даты: dd.MM.yyyy")
     mainMenu()
 }
